@@ -24,6 +24,7 @@ class WeatherViewController: UIViewController {
     
     var weatherManager = WeatherManager()
     var locationManager = CLLocationManager()
+    var forecast: [ForecastModel] = []
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -66,6 +67,7 @@ extension WeatherViewController: UITextFieldDelegate {
         //fetch weather data
         if let cityName = textField.text {
             weatherManager.fetchWeather(forCity: cityName)
+            weatherManager.fetchForecast(forCity: cityName)
         }
         searchField.text = ""
     }
@@ -88,6 +90,12 @@ extension WeatherViewController: WeatherManagerDelegate {
         }
     }
     
+    func didUpdateForecast(_ forecast: [ForecastModel]) {
+        DispatchQueue.main.async {
+            self.forecast = forecast
+        }
+    }
+
     func didFailWithError(_ error: any Error) {
         print(error)
     }
@@ -101,6 +109,7 @@ extension WeatherViewController: CLLocationManagerDelegate {
             let lat = location.coordinate.latitude
             let lon = location.coordinate.longitude
             weatherManager.fetchWeather(latitude: lat, longitude: lon)
+            weatherManager.fetchForecast(latitude: lat, longitude: lon)
         }
     }
     
