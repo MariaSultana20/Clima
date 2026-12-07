@@ -29,7 +29,9 @@ struct WeatherModel {
     }
 
     var feelsLikeString: String {
-        "Feels like: \(String(format: "%0.1f", feelsLike))°"
+        let unit: UnitTemperature = UnitPreference.current == .metric ? .celsius : .fahrenheit
+        let measurement = Measurement(value: feelsLike, unit: unit)
+        return "Feels like: \(Self.measurementFormatter.string(from: measurement))"
     }
 
     var humidityString: String {
@@ -37,8 +39,19 @@ struct WeatherModel {
     }
 
     var windString: String {
-        "Wind: \(String(format: "%0.1f", windSpeed)) \(UnitPreference.current.windUnit)"
+        let unit: UnitSpeed = UnitPreference.current == .metric ? .metersPerSecond : .milesPerHour
+        let measurement = Measurement(value: windSpeed, unit: unit)
+        return "Wind: \(Self.measurementFormatter.string(from: measurement))"
     }
+
+    // Formats measurements in the value's own unit (no conversion) with up to one
+    // fraction digit, localized to the device's locale.
+    private static let measurementFormatter: MeasurementFormatter = {
+        let formatter = MeasurementFormatter()
+        formatter.unitOptions = .providedUnit
+        formatter.numberFormatter.maximumFractionDigits = 1
+        return formatter
+    }()
 
     // The temperature unit symbol ("C"/"F") matching the current preference.
     var unitSymbol: String {
