@@ -103,6 +103,11 @@
                                         <fontDescription key="fontDescription" type="system" pointSize="30"/>
                                         <nil key="highlightedColor"/>
                                     </label>
+                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="--" textAlignment="right" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="Tim-LB-lbl" userLabel="Time Label">
+                                        <rect key="frame" x="298" y="351.5" width="76" height="22"/>
+                                        <fontDescription key="fontDescription" type="system" pointSize="18"/>
+                                        <nil key="highlightedColor"/>
+                                    </label>
                                     <stackView opaque="NO" contentMode="scaleToFill" axis="vertical" alignment="trailing" spacing="4" translatesAutoresizingMaskIntoConstraints="NO" id="Sun-ST-k01">
                                         <rect key="frame" x="186" y="355.5" width="188" height="48"/>
                                         <subviews>
@@ -202,6 +207,7 @@
                         <outlet property="sunriseLabel" destination="Sun-RI-se1" id="Sun-RI-ou1"/>
                         <outlet property="sunsetLabel" destination="Sun-SE-ts1" id="Sun-SE-ou1"/>
                         <outlet property="temperatureLabel" destination="w9o-tW-03D" id="mF4-vV-JxK"/>
+                        <outlet property="timeLabel" destination="Tim-LB-lbl" id="Tim-LB-ou1"/>
                         <outlet property="forecastCollectionView" destination="FrC-cv-001" id="FrC-ou-001"/>
                     </connections>
                 </viewController>

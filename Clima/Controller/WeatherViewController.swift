@@ -14,6 +14,7 @@ class WeatherViewController: UIViewController {
     @IBOutlet weak var weatherStateLabel: UILabel!
     @IBOutlet weak var temperatureLabel: UILabel!
     @IBOutlet weak var cityLabel: UILabel!
+    @IBOutlet weak var timeLabel: UILabel!
     @IBOutlet weak var descriptionLabel: UILabel!
     @IBOutlet weak var feelsLikeLabel: UILabel!
     @IBOutlet weak var humidityLabel: UILabel!
@@ -85,6 +86,7 @@ extension WeatherViewController: WeatherManagerDelegate {
         DispatchQueue.main.async {
             self.temperatureLabel.text = weather.temperatureString
             self.cityLabel.text = weather.cityName
+            self.timeLabel.text = weather.localTimeString
             self.descriptionLabel.text = weather.descriptionString
             self.feelsLikeLabel.text = weather.feelsLikeString
             self.humidityLabel.text = weather.humidityString
