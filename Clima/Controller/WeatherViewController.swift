@@ -11,6 +11,7 @@ import CoreLocation
 
 class WeatherViewController: UIViewController {
     @IBOutlet weak var conditionImageView: UIImageView!
+    @IBOutlet weak var weatherStateLabel: UILabel!
     @IBOutlet weak var temperatureLabel: UILabel!
     @IBOutlet weak var cityLabel: UILabel!
     @IBOutlet weak var descriptionLabel: UILabel!
@@ -83,6 +84,7 @@ extension WeatherViewController: WeatherManagerDelegate {
             self.sunriseLabel.text = weather.sunriseString
             self.sunsetLabel.text = weather.sunsetString
             self.conditionImageView.image = UIImage(systemName: weather.weatherIconName)
+            self.weatherStateLabel.text = weather.weatherStateString
         }
     }
     

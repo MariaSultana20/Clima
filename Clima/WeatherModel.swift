@@ -77,4 +77,26 @@ struct WeatherModel {
             return "questionmark.diamond"
         }
     }
+
+    // A single-word summary of the weather state, derived from the condition id.
+    var weatherStateString: String {
+        switch id {
+        case 200..<300:
+            return "Thunderstorm"
+        case 300..<400:
+            return "Drizzle"
+        case 500..<600:
+            return "Rain"
+        case 600..<700:
+            return "Snow"
+        case 700..<800:
+            return "Fog"
+        case 800:
+            return "Clear"
+        case 801..<900:
+            return "Cloudy"
+        default:
+            return "Unknown"
+        }
+    }
 }
