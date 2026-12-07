@@ -43,6 +43,9 @@ class WeatherViewController: UIViewController {
     // °C / °F toggle, built in code and inserted below the search row.
     private let unitControl = UISegmentedControl(items: ["°C", "°F"])
 
+    // Shown while a weather request is in flight.
+    private let loadingIndicator = UIActivityIndicatorView(style: .large)
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -59,6 +62,17 @@ class WeatherViewController: UIViewController {
 
         setupFavoriteControls()
         setupUnitControl()
+        setupLoadingIndicator()
+    }
+
+    private func setupLoadingIndicator() {
+        loadingIndicator.hidesWhenStopped = true
+        loadingIndicator.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(loadingIndicator)
+        NSLayoutConstraint.activate([
+            loadingIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            loadingIndicator.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        ])
     }
 
     @IBAction func locationButtonPressed(_ sender: UIButton) {
@@ -83,6 +97,7 @@ class WeatherViewController: UIViewController {
     private func loadWeather(weather: @escaping () async throws -> WeatherModel,
                              forecast: @escaping () async throws -> [ForecastModel]) {
         loadTask?.cancel()
+        loadingIndicator.startAnimating()
         loadTask = Task {
             do {
                 let weather = try await weather()
@@ -91,10 +106,15 @@ class WeatherViewController: UIViewController {
                 let forecast = (try? await forecast()) ?? []
                 if Task.isCancelled { return }
                 update(forecast: forecast)
+                loadingIndicator.stopAnimating()
             } catch {
                 // A cancelled request (superseded by a newer search) surfaces as an
-                // error too, so only alert when this task wasn't cancelled.
-                if !Task.isCancelled { presentError(error) }
+                // error too. When cancelled, a newer request now owns the spinner, so
+                // only alert and stop animating when this task wasn't cancelled.
+                if !Task.isCancelled {
+                    presentError(error)
+                    loadingIndicator.stopAnimating()
+                }
             }
         }
     }
