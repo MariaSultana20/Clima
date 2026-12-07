@@ -45,6 +45,13 @@ struct WeatherModel {
         UnitPreference.current.temperatureSymbol
     }
 
+    // Whether it is currently daytime at the queried location, from the API's
+    // sunrise/sunset. All three are absolute (UTC) timestamps, so no offset needed.
+    var isDaytime: Bool {
+        let now = Date().timeIntervalSince1970
+        return now >= TimeInterval(sunrise) && now < TimeInterval(sunset)
+    }
+
     var sunriseString: String {
         "Sunrise: \(timeString(from: sunrise))"
     }

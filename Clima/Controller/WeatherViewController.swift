@@ -51,6 +51,11 @@ class WeatherViewController: UIViewController {
     // Shown while a weather request is in flight.
     private let loadingIndicator = UIActivityIndicatorView(style: .large)
 
+    // A tinted gradient over the background image that changes with the current
+    // condition and time of day.
+    private let backgroundOverlay = UIView()
+    private let gradientLayer = CAGradientLayer()
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -65,9 +70,30 @@ class WeatherViewController: UIViewController {
                                         forCellWithReuseIdentifier: ForecastCell.reuseIdentifier)
         forecastCollectionView.backgroundColor = .clear
 
+        setupBackgroundOverlay()
         setupFavoriteControls()
         setupUnitControl()
         setupLoadingIndicator()
+    }
+
+    // Inserts the gradient overlay just above the background image and below the
+    // content, so tinting it leaves the foreground labels readable.
+    private func setupBackgroundOverlay() {
+        backgroundOverlay.isUserInteractionEnabled = false
+        backgroundOverlay.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(backgroundOverlay, at: 1)
+        NSLayoutConstraint.activate([
+            backgroundOverlay.topAnchor.constraint(equalTo: view.topAnchor),
+            backgroundOverlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            backgroundOverlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            backgroundOverlay.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+        backgroundOverlay.layer.addSublayer(gradientLayer)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        gradientLayer.frame = backgroundOverlay.bounds
     }
 
     private func setupLoadingIndicator() {
@@ -143,6 +169,42 @@ class WeatherViewController: UIViewController {
         conditionImageView.image = UIImage(systemName: weather.weatherIconName)
         weatherStateLabel.text = weather.weatherStateString
         unitLabel.text = weather.unitSymbol
+        updateBackground(for: weather)
+    }
+
+    // Tints the background gradient based on the weather condition and day/night.
+    private func updateBackground(for weather: WeatherModel) {
+        let colors = backgroundColors(for: weather.id, isDay: weather.isDaytime)
+        gradientLayer.colors = colors.map { $0.cgColor }
+    }
+
+    private func backgroundColors(for id: Int, isDay: Bool) -> [UIColor] {
+        switch id {
+        case 200..<300: // Thunderstorm
+            return [UIColor(red: 0.20, green: 0.22, blue: 0.30, alpha: 0.75),
+                    UIColor(red: 0.10, green: 0.11, blue: 0.16, alpha: 0.75)]
+        case 300..<600: // Drizzle + rain
+            return [UIColor(red: 0.30, green: 0.40, blue: 0.52, alpha: 0.70),
+                    UIColor(red: 0.16, green: 0.22, blue: 0.30, alpha: 0.70)]
+        case 600..<700: // Snow
+            return [UIColor(red: 0.80, green: 0.85, blue: 0.92, alpha: 0.60),
+                    UIColor(red: 0.55, green: 0.62, blue: 0.72, alpha: 0.60)]
+        case 700..<800: // Fog / mist
+            return [UIColor(red: 0.62, green: 0.64, blue: 0.66, alpha: 0.60),
+                    UIColor(red: 0.42, green: 0.44, blue: 0.47, alpha: 0.60)]
+        case 800: // Clear
+            return isDay
+                ? [UIColor(red: 0.35, green: 0.62, blue: 0.92, alpha: 0.60),
+                   UIColor(red: 0.16, green: 0.40, blue: 0.70, alpha: 0.60)]
+                : [UIColor(red: 0.09, green: 0.13, blue: 0.28, alpha: 0.80),
+                   UIColor(red: 0.03, green: 0.05, blue: 0.12, alpha: 0.80)]
+        default: // Clouds (801..<900)
+            return isDay
+                ? [UIColor(red: 0.52, green: 0.60, blue: 0.70, alpha: 0.60),
+                   UIColor(red: 0.34, green: 0.42, blue: 0.52, alpha: 0.60)]
+                : [UIColor(red: 0.18, green: 0.22, blue: 0.30, alpha: 0.75),
+                   UIColor(red: 0.08, green: 0.11, blue: 0.16, alpha: 0.75)]
+        }
     }
 
     private func update(forecast: [ForecastModel]) {
