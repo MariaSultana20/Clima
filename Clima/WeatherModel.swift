@@ -48,6 +48,17 @@ struct WeatherModel {
         "Sunset: \(timeString(from: sunset))"
     }
 
+    // The current local time at the queried location, in 12-hour AM/PM format.
+    // Uses an explicit format and a fixed POSIX locale so it always reads as AM/PM,
+    // regardless of the device's locale (unlike the locale-based timeString helper).
+    var localTimeString: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "h:mm a"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: timezoneOffset)
+        return formatter.string(from: Date())
+    }
+
     // Formats a UTC Unix timestamp into the queried city's local time.
     private func timeString(from unix: Int) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(unix))
