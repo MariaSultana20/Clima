@@ -9,6 +9,25 @@
 import Foundation
 import CoreLocation
 
+// The user's preferred measurement system, persisted in UserDefaults. Drives both
+// the OpenWeatherMap `units` query parameter and the symbols shown in the UI.
+enum UnitPreference: String {
+    case metric
+    case imperial
+
+    private static let key = "unitPreference"
+
+    static var current: UnitPreference {
+        get { UnitPreference(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .metric }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+    }
+
+    // OpenWeatherMap's `units` value (also our raw value): "metric" or "imperial".
+    var apiValue: String { rawValue }
+    var temperatureSymbol: String { self == .metric ? "C" : "F" }
+    var windUnit: String { self == .metric ? "m/s" : "mph" }
+}
+
 // A user-facing error for weather requests. `errorDescription` is shown directly
 // in the error alert, so each case carries a friendly, actionable message.
 enum WeatherError: LocalizedError {
@@ -37,12 +56,16 @@ enum WeatherError: LocalizedError {
 struct WeatherManager {
     private let appid = "0dc4eb295ef271fbe67c3eeede1c2ed8"
 
+    // Units are read from the stored preference per request, so a toggle + re-fetch
+    // immediately returns values in the chosen system.
+    private var units: String { UnitPreference.current.apiValue }
+
     private var weatherBase: String {
-        "https://api.openweathermap.org/data/2.5/weather?appid=\(appid)&units=metric"
+        "https://api.openweathermap.org/data/2.5/weather?appid=\(appid)&units=\(units)"
     }
 
     private var forecastBase: String {
-        "https://api.openweathermap.org/data/2.5/forecast?appid=\(appid)&units=metric"
+        "https://api.openweathermap.org/data/2.5/forecast?appid=\(appid)&units=\(units)"
     }
 
     // MARK: - Current weather

@@ -37,7 +37,12 @@ struct WeatherModel {
     }
 
     var windString: String {
-        "Wind: \(String(format: "%0.1f", windSpeed)) m/s"
+        "Wind: \(String(format: "%0.1f", windSpeed)) \(UnitPreference.current.windUnit)"
+    }
+
+    // The temperature unit symbol ("C"/"F") matching the current preference.
+    var unitSymbol: String {
+        UnitPreference.current.temperatureSymbol
     }
 
     var sunriseString: String {

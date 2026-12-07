@@ -207,6 +207,7 @@
                         <outlet property="sunriseLabel" destination="Sun-RI-se1" id="Sun-RI-ou1"/>
                         <outlet property="sunsetLabel" destination="Sun-SE-ts1" id="Sun-SE-ou1"/>
                         <outlet property="temperatureLabel" destination="w9o-tW-03D" id="mF4-vV-JxK"/>
+                        <outlet property="unitLabel" destination="MHH-vY-Mrb" id="MHH-vY-ou1"/>
                         <outlet property="timeLabel" destination="Tim-LB-lbl" id="Tim-LB-ou1"/>
                         <outlet property="forecastCollectionView" destination="FrC-cv-001" id="FrC-ou-001"/>
                     </connections>

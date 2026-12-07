@@ -23,6 +23,7 @@ class WeatherViewController: UIViewController {
     @IBOutlet weak var sunsetLabel: UILabel!
     @IBOutlet weak var searchField: UITextField!
     @IBOutlet weak var forecastCollectionView: UICollectionView!
+    @IBOutlet weak var unitLabel: UILabel!
 
     let weatherManager = WeatherManager()
     var locationManager = CLLocationManager()
@@ -39,6 +40,9 @@ class WeatherViewController: UIViewController {
     private let saveCityButton = UIButton(type: .system)
     private let favoritesButton = UIButton(type: .system)
 
+    // °C / °F toggle, built in code and inserted below the search row.
+    private let unitControl = UISegmentedControl(items: ["°C", "°F"])
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -54,6 +58,7 @@ class WeatherViewController: UIViewController {
         forecastCollectionView.backgroundColor = .clear
 
         setupFavoriteControls()
+        setupUnitControl()
     }
 
     @IBAction func locationButtonPressed(_ sender: UIButton) {
@@ -110,6 +115,7 @@ class WeatherViewController: UIViewController {
         sunsetLabel.text = weather.sunsetString
         conditionImageView.image = UIImage(systemName: weather.weatherIconName)
         weatherStateLabel.text = weather.weatherStateString
+        unitLabel.text = weather.unitSymbol
     }
 
     private func update(forecast: [ForecastModel]) {
@@ -125,6 +131,28 @@ class WeatherViewController: UIViewController {
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+
+    // MARK: - Unit toggle
+
+    // Inserts the °C/°F control just below the search row and seeds it from the
+    // stored preference so the UI matches what the next fetch will request.
+    private func setupUnitControl() {
+        unitControl.selectedSegmentIndex = UnitPreference.current == .metric ? 0 : 1
+        unitControl.addTarget(self, action: #selector(unitChanged), for: .valueChanged)
+        unitLabel.text = UnitPreference.current.temperatureSymbol
+
+        guard let searchRow = searchField.superview,
+              let mainStack = searchRow.superview as? UIStackView,
+              let index = mainStack.arrangedSubviews.firstIndex(of: searchRow) else { return }
+        mainStack.insertArrangedSubview(unitControl, at: index + 1)
+    }
+
+    @objc private func unitChanged() {
+        UnitPreference.current = unitControl.selectedSegmentIndex == 0 ? .metric : .imperial
+        unitLabel.text = UnitPreference.current.temperatureSymbol
+        // Re-fetch so the displayed values reflect the newly chosen units.
+        if let city = currentCity { loadWeather(forCity: city) }
     }
 
     // MARK: - Favourites
