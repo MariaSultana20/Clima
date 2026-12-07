@@ -21,6 +21,7 @@ class WeatherViewController: UIViewController {
     @IBOutlet weak var sunriseLabel: UILabel!
     @IBOutlet weak var sunsetLabel: UILabel!
     @IBOutlet weak var searchField: UITextField!
+    @IBOutlet weak var forecastCollectionView: UICollectionView!
     
     var weatherManager = WeatherManager()
     var locationManager = CLLocationManager()
@@ -35,6 +36,11 @@ class WeatherViewController: UIViewController {
         
         searchField.delegate = self
         weatherManager.delegate = self
+
+        forecastCollectionView.dataSource = self
+        forecastCollectionView.register(ForecastCell.self,
+                                        forCellWithReuseIdentifier: ForecastCell.reuseIdentifier)
+        forecastCollectionView.backgroundColor = .clear
     }
     
     @IBAction func locationButtonPressed(_ sender: UIButton) {
@@ -93,6 +99,7 @@ extension WeatherViewController: WeatherManagerDelegate {
     func didUpdateForecast(_ forecast: [ForecastModel]) {
         DispatchQueue.main.async {
             self.forecast = forecast
+            self.forecastCollectionView.reloadData()
         }
     }
 
@@ -115,5 +122,21 @@ extension WeatherViewController: CLLocationManagerDelegate {
     
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         print(error)
+    }
+}
+
+//MARK: - UICollectionViewDataSource
+extension WeatherViewController: UICollectionViewDataSource {
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        forecast.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ForecastCell.reuseIdentifier,
+                                                      for: indexPath)
+        if let forecastCell = cell as? ForecastCell {
+            forecastCell.configure(with: forecast[indexPath.item])
+        }
+        return cell
     }
 }
