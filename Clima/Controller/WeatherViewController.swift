@@ -23,13 +23,17 @@ class WeatherViewController: UIViewController {
     @IBOutlet weak var sunsetLabel: UILabel!
     @IBOutlet weak var searchField: UITextField!
     @IBOutlet weak var forecastCollectionView: UICollectionView!
-    
-    var weatherManager = WeatherManager()
+
+    let weatherManager = WeatherManager()
     var locationManager = CLLocationManager()
     var forecast: [ForecastModel] = []
 
     var favoritesStore = FavoritesStore()
     private var currentCity: String?
+
+    // The in-flight weather request. Cancelled before each new load so rapid
+    // searches can't deliver stale, out-of-order results.
+    private var loadTask: Task<Void, Never>?
 
     // Built in code and placed alongside the city label so the storyboard needs no changes.
     private let saveCityButton = UIButton(type: .system)
@@ -43,7 +47,6 @@ class WeatherViewController: UIViewController {
         locationManager.requestLocation()
 
         searchField.delegate = self
-        weatherManager.delegate = self
 
         forecastCollectionView.dataSource = self
         forecastCollectionView.register(ForecastCell.self,
@@ -55,6 +58,73 @@ class WeatherViewController: UIViewController {
 
     @IBAction func locationButtonPressed(_ sender: UIButton) {
         locationManager.requestLocation()
+    }
+
+    // MARK: - Loading weather
+
+    private func loadWeather(forCity city: String) {
+        loadWeather(weather: { try await self.weatherManager.fetchWeather(forCity: city) },
+                    forecast: { try await self.weatherManager.fetchForecast(forCity: city) })
+    }
+
+    private func loadWeather(latitude: CLLocationDegrees, longitude: CLLocationDegrees) {
+        loadWeather(weather: { try await self.weatherManager.fetchWeather(latitude: latitude, longitude: longitude) },
+                    forecast: { try await self.weatherManager.fetchForecast(latitude: latitude, longitude: longitude) })
+    }
+
+    // Fetches current weather + forecast, cancelling any previous in-flight request.
+    // Errors surface as an alert (unless the request was superseded/cancelled); the
+    // forecast is best-effort so a forecast failure won't hide the weather.
+    private func loadWeather(weather: @escaping () async throws -> WeatherModel,
+                             forecast: @escaping () async throws -> [ForecastModel]) {
+        loadTask?.cancel()
+        loadTask = Task {
+            do {
+                let weather = try await weather()
+                if Task.isCancelled { return }
+                update(with: weather)
+                let forecast = (try? await forecast()) ?? []
+                if Task.isCancelled { return }
+                update(forecast: forecast)
+            } catch {
+                // A cancelled request (superseded by a newer search) surfaces as an
+                // error too, so only alert when this task wasn't cancelled.
+                if !Task.isCancelled { presentError(error) }
+            }
+        }
+    }
+
+    // MARK: - UI updates
+
+    private func update(with weather: WeatherModel) {
+        currentCity = weather.cityName
+        temperatureLabel.text = weather.temperatureString
+        cityLabel.text = weather.cityName
+        updateSaveButton()
+        timeLabel.text = weather.localTimeString
+        descriptionLabel.text = weather.descriptionString
+        feelsLikeLabel.text = weather.feelsLikeString
+        humidityLabel.text = weather.humidityString
+        windLabel.text = weather.windString
+        sunriseLabel.text = weather.sunriseString
+        sunsetLabel.text = weather.sunsetString
+        conditionImageView.image = UIImage(systemName: weather.weatherIconName)
+        weatherStateLabel.text = weather.weatherStateString
+    }
+
+    private func update(forecast: [ForecastModel]) {
+        self.forecast = forecast
+        forecastCollectionView.reloadData()
+    }
+
+    private func presentError(_ error: Error) {
+        let message = (error as? WeatherError)?.errorDescription
+            ?? "Something went wrong. Please try again."
+        let alert = UIAlertController(title: "Couldn't load weather",
+                                      message: message,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 
     // MARK: - Favourites
@@ -111,7 +181,7 @@ extension WeatherViewController: UITextFieldDelegate {
         searchField.endEditing(true)
         return true
     }
-    
+
     func textFieldShouldEndEditing(_ textField: UITextField) -> Bool {
         if textField.text != "" {
             textField.placeholder = "Search City"
@@ -121,54 +191,19 @@ extension WeatherViewController: UITextFieldDelegate {
             return false
         }
     }
-    
+
     func textFieldDidEndEditing(_ textField: UITextField) {
-        //fetch weather data
-        if let cityName = textField.text {
-            weatherManager.fetchWeather(forCity: cityName)
-            weatherManager.fetchForecast(forCity: cityName)
+        if let cityName = textField.text, !cityName.isEmpty {
+            loadWeather(forCity: cityName)
         }
         searchField.text = ""
-    }
-}
-
-//MARK: - WeatherManagerDelegate
-extension WeatherViewController: WeatherManagerDelegate {
-    func didUpdateWeather(_ weather: WeatherModel) {
-        DispatchQueue.main.async {
-            self.currentCity = weather.cityName
-            self.temperatureLabel.text = weather.temperatureString
-            self.cityLabel.text = weather.cityName
-            self.updateSaveButton()
-            self.timeLabel.text = weather.localTimeString
-            self.descriptionLabel.text = weather.descriptionString
-            self.feelsLikeLabel.text = weather.feelsLikeString
-            self.humidityLabel.text = weather.humidityString
-            self.windLabel.text = weather.windString
-            self.sunriseLabel.text = weather.sunriseString
-            self.sunsetLabel.text = weather.sunsetString
-            self.conditionImageView.image = UIImage(systemName: weather.weatherIconName)
-            self.weatherStateLabel.text = weather.weatherStateString
-        }
-    }
-    
-    func didUpdateForecast(_ forecast: [ForecastModel]) {
-        DispatchQueue.main.async {
-            self.forecast = forecast
-            self.forecastCollectionView.reloadData()
-        }
-    }
-
-    func didFailWithError(_ error: any Error) {
-        print(error)
     }
 }
 
 //MARK: - FavoritesViewControllerDelegate
 extension WeatherViewController: FavoritesViewControllerDelegate {
     func favoritesViewController(_ controller: FavoritesViewController, didSelectCity city: String) {
-        weatherManager.fetchWeather(forCity: city)
-        weatherManager.fetchForecast(forCity: city)
+        loadWeather(forCity: city)
     }
 }
 
@@ -177,13 +212,11 @@ extension WeatherViewController: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         if let location = locations.last {
             locationManager.stopUpdatingLocation()
-            let lat = location.coordinate.latitude
-            let lon = location.coordinate.longitude
-            weatherManager.fetchWeather(latitude: lat, longitude: lon)
-            weatherManager.fetchForecast(latitude: lat, longitude: lon)
+            loadWeather(latitude: location.coordinate.latitude,
+                        longitude: location.coordinate.longitude)
         }
     }
-    
+
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         print(error)
     }

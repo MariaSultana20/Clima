@@ -7,128 +7,112 @@
 //
 
 import Foundation
-import _LocationEssentials
+import CoreLocation
 
-protocol WeatherManagerDelegate {
-    func didUpdateWeather(_ weather: WeatherModel)
-    func didUpdateForecast(_ forecast: [ForecastModel])
-    func didFailWithError(_ error: Error)
+// A user-facing error for weather requests. `errorDescription` is shown directly
+// in the error alert, so each case carries a friendly, actionable message.
+enum WeatherError: LocalizedError {
+    case invalidURL
+    case requestFailed
+    case cityNotFound
+    case decodingFailed
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidURL:
+            return "That place couldn't be looked up. Please try a different search."
+        case .requestFailed:
+            return "Couldn't reach the weather service. Check your connection and try again."
+        case .cityNotFound:
+            return "We couldn't find that place. Check the spelling and try again."
+        case .decodingFailed:
+            return "The weather data couldn't be read. Please try again."
+        }
+    }
 }
 
+// Fetches current weather and forecast data from OpenWeatherMap using async/await.
+// Methods are `async throws` so callers get results directly and errors propagate
+// to the UI, replacing the previous delegate + completion-handler plumbing.
 struct WeatherManager {
-    let weatherUrl = "https://api.openweathermap.org/data/2.5/weather?appid=0dc4eb295ef271fbe67c3eeede1c2ed8&units=metric"
-    let forecastUrl = "https://api.openweathermap.org/data/2.5/forecast?appid=0dc4eb295ef271fbe67c3eeede1c2ed8&units=metric"
+    private let appid = "0dc4eb295ef271fbe67c3eeede1c2ed8"
 
-    var delegate: WeatherManagerDelegate?
-
-    func fetchWeather(forCity city: String) {
-        let url = "\(weatherUrl)&q=\(city)"
-        performRequest(with: url)
+    private var weatherBase: String {
+        "https://api.openweathermap.org/data/2.5/weather?appid=\(appid)&units=metric"
     }
 
-    func fetchWeather(latitude: CLLocationDegrees, longitude: CLLocationDegrees) {
-        let url = "\(weatherUrl)&lat=\(latitude)&lon=\(longitude)"
-        performRequest(with: url)
+    private var forecastBase: String {
+        "https://api.openweathermap.org/data/2.5/forecast?appid=\(appid)&units=metric"
     }
 
-    func fetchForecast(forCity city: String) {
-        let url = "\(forecastUrl)&q=\(city)"
-        performForecastRequest(with: url)
+    // MARK: - Current weather
+
+    func fetchWeather(forCity city: String) async throws -> WeatherModel {
+        let query = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? city
+        return try await fetchWeather(urlString: "\(weatherBase)&q=\(query)")
     }
 
-    func fetchForecast(latitude: CLLocationDegrees, longitude: CLLocationDegrees) {
-        let url = "\(forecastUrl)&lat=\(latitude)&lon=\(longitude)"
-        performForecastRequest(with: url)
+    func fetchWeather(latitude: CLLocationDegrees, longitude: CLLocationDegrees) async throws -> WeatherModel {
+        try await fetchWeather(urlString: "\(weatherBase)&lat=\(latitude)&lon=\(longitude)")
     }
-    
-    func performRequest(with urlString: String) {
-        //Create URL
-        guard let url = URL(string: urlString) else {
-            print("Could not create URL")
-            return
-        }
-        //Create a URLSession
-        let urlSession = URLSession(configuration: .default)
-        
-        //Give a task to URLSession
-        let task = urlSession.dataTask(with: url) { data, response, error in
-            if let error {
-                print("Found error: \(error)")
-                delegate?.didFailWithError(error)
-                return
-            }
-            if let data {
-                if let weather = parseData(with: data) {
-                    delegate?.didUpdateWeather(weather)
-                }
-            }
-        }
-        //start the task
-        task.resume()
-    }
-    
-    func parseData(with data: Data) -> WeatherModel? {
-        let decoder = JSONDecoder()
+
+    private func fetchWeather(urlString: String) async throws -> WeatherModel {
+        let data = try await requestData(from: urlString)
         do {
-            let weatherData = try decoder.decode(WeatherData.self, from: data)
-            
-            let id = weatherData.weather[0].id
-            let name = weatherData.name
-            let temp = weatherData.main.temp
-
-            let weather = WeatherModel(id: id, cityName: name, temperature: temp,
-                                       description: weatherData.weather[0].description,
-                                       feelsLike: weatherData.main.feels_like,
-                                       humidity: weatherData.main.humidity,
-                                       windSpeed: weatherData.wind.speed,
-                                       sunrise: weatherData.sys.sunrise,
-                                       sunset: weatherData.sys.sunset,
-                                       timezoneOffset: weatherData.timezone)
-            
-            return weather
+            let weatherData = try JSONDecoder().decode(WeatherData.self, from: data)
+            return WeatherModel(id: weatherData.weather[0].id,
+                                cityName: weatherData.name,
+                                temperature: weatherData.main.temp,
+                                description: weatherData.weather[0].description,
+                                feelsLike: weatherData.main.feels_like,
+                                humidity: weatherData.main.humidity,
+                                windSpeed: weatherData.wind.speed,
+                                sunrise: weatherData.sys.sunrise,
+                                sunset: weatherData.sys.sunset,
+                                timezoneOffset: weatherData.timezone)
         } catch {
-            print("Found error: \(error)")
-            delegate?.didFailWithError(error)
-            return nil
+            throw WeatherError.decodingFailed
         }
     }
 
-    func performForecastRequest(with urlString: String) {
-        //Create URL
-        guard let url = URL(string: urlString) else {
-            print("Could not create URL")
-            return
-        }
-        //Create a URLSession
-        let urlSession = URLSession(configuration: .default)
+    // MARK: - Forecast
 
-        //Give a task to URLSession
-        let task = urlSession.dataTask(with: url) { data, response, error in
-            if let error {
-                print("Found error: \(error)")
-                delegate?.didFailWithError(error)
-                return
-            }
-            if let data {
-                if let forecast = parseForecast(with: data) {
-                    delegate?.didUpdateForecast(forecast)
-                }
-            }
-        }
-        //start the task
-        task.resume()
+    func fetchForecast(forCity city: String) async throws -> [ForecastModel] {
+        let query = city.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? city
+        return try await fetchForecast(urlString: "\(forecastBase)&q=\(query)")
     }
 
-    func parseForecast(with data: Data) -> [ForecastModel]? {
-        let decoder = JSONDecoder()
+    func fetchForecast(latitude: CLLocationDegrees, longitude: CLLocationDegrees) async throws -> [ForecastModel] {
+        try await fetchForecast(urlString: "\(forecastBase)&lat=\(latitude)&lon=\(longitude)")
+    }
+
+    private func fetchForecast(urlString: String) async throws -> [ForecastModel] {
+        let data = try await requestData(from: urlString)
         do {
-            let forecastData = try decoder.decode(ForecastData.self, from: data)
-            return dailyForecasts(from: forecastData.list,
-                                  timezoneOffset: forecastData.city.timezone)
+            let forecastData = try JSONDecoder().decode(ForecastData.self, from: data)
+            return dailyForecasts(from: forecastData.list, timezoneOffset: forecastData.city.timezone)
         } catch {
-            print("Found error: \(error)")
-            delegate?.didFailWithError(error)
-            return nil
+            throw WeatherError.decodingFailed
+        }
+    }
+
+    // MARK: - Networking
+
+    // Performs the request and maps transport/HTTP failures to WeatherError.
+    // OpenWeather returns HTTP 404 for unknown cities, which we surface as `.cityNotFound`.
+    private func requestData(from urlString: String) async throws -> Data {
+        guard let url = URL(string: urlString) else { throw WeatherError.invalidURL }
+        do {
+            let (data, response) = try await URLSession.shared.data(from: url)
+            if let http = response as? HTTPURLResponse {
+                if http.statusCode == 404 { throw WeatherError.cityNotFound }
+                guard (200..<300).contains(http.statusCode) else { throw WeatherError.requestFailed }
+            }
+            return data
+        } catch let error as WeatherError {
+            throw error
+        } catch {
+            throw WeatherError.requestFailed
         }
     }
 
