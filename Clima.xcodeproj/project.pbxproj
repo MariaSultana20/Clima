@@ -11,6 +11,7 @@
 		122F6C4930C739FF0070B34E /* ForecastData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122F6C4830C739FF0070B34E /* ForecastData.swift */; };
 		122F6C4B30C73A040070B34E /* ForecastModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122F6C4A30C73A040070B34E /* ForecastModel.swift */; };
 		122F6C4D30C73AEB0070B34E /* ForecastCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122F6C4C30C73AEB0070B34E /* ForecastCell.swift */; };
+		122F6C4F30C743710070B34E /* FavoritesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122F6C4E30C743710070B34E /* FavoritesStore.swift */; };
 		12B360D42FFCF75500A31889 /* WeatherManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B360D32FFCF75500A31889 /* WeatherManager.swift */; };
 		12B360D62FFD117A00A31889 /* WeatherData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B360D52FFD117A00A31889 /* WeatherData.swift */; };
 		12B360D82FFD454600A31889 /* WeatherModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12B360D72FFD454600A31889 /* WeatherModel.swift */; };
@@ -30,6 +31,7 @@
 		122F6C4830C739FF0070B34E /* ForecastData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastData.swift; sourceTree = "<group>"; };
 		122F6C4A30C73A040070B34E /* ForecastModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastModel.swift; sourceTree = "<group>"; };
 		122F6C4C30C73AEB0070B34E /* ForecastCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastCell.swift; sourceTree = "<group>"; };
+		122F6C4E30C743710070B34E /* FavoritesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesStore.swift; sourceTree = "<group>"; };
 		12B360D32FFCF75500A31889 /* WeatherManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WeatherManager.swift; path = Clima/WeatherManager.swift; sourceTree = SOURCE_ROOT; };
 		12B360D52FFD117A00A31889 /* WeatherData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WeatherData.swift; path = Clima/WeatherData.swift; sourceTree = SOURCE_ROOT; };
 		12B360D72FFD454600A31889 /* WeatherModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WeatherModel.swift; path = Clima/WeatherModel.swift; sourceTree = SOURCE_ROOT; };
@@ -73,6 +75,7 @@
 				12EB58773004BADC002EA2EF /* Documentation */,
 				ADAA27AF231BBFAF00365194 /* Clima */,
 				ADAA27AE231BBFAF00365194 /* Products */,
+				122F6C4E30C743710070B34E /* FavoritesStore.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -210,6 +213,7 @@
 				ADAA27B5231BBFAF00365194 /* WeatherViewController.swift in Sources */,
 				122F6C4B30C73A040070B34E /* ForecastModel.swift in Sources */,
 				ADAA27B1231BBFAF00365194 /* AppDelegate.swift in Sources */,
+				122F6C4F30C743710070B34E /* FavoritesStore.swift in Sources */,
 				12B360D82FFD454600A31889 /* WeatherModel.swift in Sources */,
 				122F6C4930C739FF0070B34E /* ForecastData.swift in Sources */,
 				ADAA27B3231BBFAF00365194 /* SceneDelegate.swift in Sources */,
