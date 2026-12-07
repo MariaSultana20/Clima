@@ -32,6 +32,11 @@ class WeatherViewController: UIViewController {
     var favoritesStore = FavoritesStore()
     private var currentCity: String?
 
+    // Remembers the last city shown so it can be restored on launch when location
+    // is unavailable (e.g. permission denied or no fix yet).
+    private let lastCityKey = "lastSearchedCity"
+    private var hasLoadedWeather = false
+
     // The in-flight weather request. Cancelled before each new load so rapid
     // searches can't deliver stale, out-of-order results.
     private var loadTask: Task<Void, Never>?
@@ -123,6 +128,8 @@ class WeatherViewController: UIViewController {
 
     private func update(with weather: WeatherModel) {
         currentCity = weather.cityName
+        hasLoadedWeather = true
+        UserDefaults.standard.set(weather.cityName, forKey: lastCityKey)
         temperatureLabel.text = weather.temperatureString
         cityLabel.text = weather.cityName
         updateSaveButton()
@@ -267,6 +274,23 @@ extension WeatherViewController: CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
         print(error)
+        loadLastCityIfNeeded()
+    }
+
+    func locationManager(_ manager: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
+        switch status {
+        case .denied, .restricted:
+            loadLastCityIfNeeded()
+        default:
+            break
+        }
+    }
+
+    // Falls back to the last-viewed city if we haven't yet shown any weather.
+    private func loadLastCityIfNeeded() {
+        guard !hasLoadedWeather,
+              let city = UserDefaults.standard.string(forKey: lastCityKey) else { return }
+        loadWeather(forCity: city)
     }
 }
 
