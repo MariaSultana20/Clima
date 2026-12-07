@@ -12,9 +12,49 @@ struct WeatherModel {
     let id: Int
     let cityName: String
     let temperature: Double
-    
+    let description: String
+    let feelsLike: Double
+    let humidity: Int
+    let windSpeed: Double
+    let sunrise: Int
+    let sunset: Int
+    let timezoneOffset: Int
+
     var temperatureString: String {
         String(format: "%0.1f", temperature)
+    }
+
+    var descriptionString: String {
+        description.capitalized
+    }
+
+    var feelsLikeString: String {
+        "Feels like: \(String(format: "%0.1f", feelsLike))°"
+    }
+
+    var humidityString: String {
+        "Humidity: \(humidity)%"
+    }
+
+    var windString: String {
+        "Wind: \(String(format: "%0.1f", windSpeed)) m/s"
+    }
+
+    var sunriseString: String {
+        "Sunrise: \(timeString(from: sunrise))"
+    }
+
+    var sunsetString: String {
+        "Sunset: \(timeString(from: sunset))"
+    }
+
+    // Formats a UTC Unix timestamp into the queried city's local time.
+    private func timeString(from unix: Int) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(unix))
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short          // locale-based 12h/24h
+        formatter.timeZone = TimeZone(secondsFromGMT: timezoneOffset)
+        return formatter.string(from: date)
     }
     
     var weatherIconName: String {
@@ -34,7 +74,7 @@ struct WeatherModel {
         case 801..<900:
             return "cloud.sun"
         default:
-            return "colud"
+            return "questionmark.diamond"
         }
     }
 }

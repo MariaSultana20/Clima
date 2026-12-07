@@ -13,6 +13,12 @@ class WeatherViewController: UIViewController {
     @IBOutlet weak var conditionImageView: UIImageView!
     @IBOutlet weak var temperatureLabel: UILabel!
     @IBOutlet weak var cityLabel: UILabel!
+    @IBOutlet weak var descriptionLabel: UILabel!
+    @IBOutlet weak var feelsLikeLabel: UILabel!
+    @IBOutlet weak var humidityLabel: UILabel!
+    @IBOutlet weak var windLabel: UILabel!
+    @IBOutlet weak var sunriseLabel: UILabel!
+    @IBOutlet weak var sunsetLabel: UILabel!
     @IBOutlet weak var searchField: UITextField!
     
     var weatherManager = WeatherManager()
@@ -70,6 +76,12 @@ extension WeatherViewController: WeatherManagerDelegate {
         DispatchQueue.main.async {
             self.temperatureLabel.text = weather.temperatureString
             self.cityLabel.text = weather.cityName
+            self.descriptionLabel.text = weather.descriptionString
+            self.feelsLikeLabel.text = weather.feelsLikeString
+            self.humidityLabel.text = weather.humidityString
+            self.windLabel.text = weather.windString
+            self.sunriseLabel.text = weather.sunriseString
+            self.sunsetLabel.text = weather.sunsetString
             self.conditionImageView.image = UIImage(systemName: weather.weatherIconName)
         }
     }

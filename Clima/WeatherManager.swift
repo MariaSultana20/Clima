@@ -63,8 +63,15 @@ struct WeatherManager {
             let id = weatherData.weather[0].id
             let name = weatherData.name
             let temp = weatherData.main.temp
-            
-            let weather = WeatherModel(id: id, cityName: name, temperature: temp)
+
+            let weather = WeatherModel(id: id, cityName: name, temperature: temp,
+                                       description: weatherData.weather[0].description,
+                                       feelsLike: weatherData.main.feels_like,
+                                       humidity: weatherData.main.humidity,
+                                       windSpeed: weatherData.wind.speed,
+                                       sunrise: weatherData.sys.sunrise,
+                                       sunset: weatherData.sys.sunset,
+                                       timezoneOffset: weatherData.timezone)
             
             return weather
         } catch {
