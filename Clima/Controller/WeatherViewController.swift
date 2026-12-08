@@ -51,6 +51,9 @@ class WeatherViewController: UIViewController {
     // Shown while a weather request is in flight.
     private let loadingIndicator = UIActivityIndicatorView(style: .large)
 
+    // Pull down on the forecast strip to re-fetch the current city.
+    private let refreshControl = UIRefreshControl()
+
     // A tinted gradient over the background image that changes with the current
     // condition and time of day.
     private let backgroundOverlay = UIView()
@@ -69,6 +72,9 @@ class WeatherViewController: UIViewController {
         forecastCollectionView.register(ForecastCell.self,
                                         forCellWithReuseIdentifier: ForecastCell.reuseIdentifier)
         forecastCollectionView.backgroundColor = .clear
+        forecastCollectionView.alwaysBounceVertical = true
+        refreshControl.addTarget(self, action: #selector(refreshWeather), for: .valueChanged)
+        forecastCollectionView.refreshControl = refreshControl
 
         setupBackgroundOverlay()
         setupFavoriteControls()
@@ -110,6 +116,16 @@ class WeatherViewController: UIViewController {
         locationManager.requestLocation()
     }
 
+    // Re-fetches the current city when the user pulls to refresh. With nothing yet
+    // shown there's nothing to refresh, so just stop the control.
+    @objc private func refreshWeather() {
+        guard let city = currentCity else {
+            refreshControl.endRefreshing()
+            return
+        }
+        loadWeather(forCity: city)
+    }
+
     // MARK: - Loading weather
 
     private func loadWeather(forCity city: String) {
@@ -138,6 +154,7 @@ class WeatherViewController: UIViewController {
                 if Task.isCancelled { return }
                 update(forecast: forecast)
                 loadingIndicator.stopAnimating()
+                refreshControl.endRefreshing()
             } catch {
                 // A cancelled request (superseded by a newer search) surfaces as an
                 // error too. When cancelled, a newer request now owns the spinner, so
@@ -145,6 +162,7 @@ class WeatherViewController: UIViewController {
                 if !Task.isCancelled {
                     presentError(error)
                     loadingIndicator.stopAnimating()
+                    refreshControl.endRefreshing()
                 }
             }
         }
