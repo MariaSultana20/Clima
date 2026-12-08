@@ -77,9 +77,24 @@ class WeatherViewController: UIViewController {
         forecastCollectionView.refreshControl = refreshControl
 
         setupBackgroundOverlay()
+        setupSearchField()
         setupFavoriteControls()
         setupUnitControl()
         setupLoadingIndicator()
+    }
+
+    // Gives the search field a fully rounded (pill) shape with inset padding, since the
+    // storyboard's default rounded-rect style only draws softly rounded corners.
+    private func setupSearchField() {
+        searchField.borderStyle = .none
+        searchField.layer.masksToBounds = true
+
+        // Horizontal padding so the text isn't flush against the rounded edges.
+        let padding = CGFloat(14)
+        searchField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: padding, height: 0))
+        searchField.leftViewMode = .always
+        searchField.rightView = UIView(frame: CGRect(x: 0, y: 0, width: padding, height: 0))
+        searchField.rightViewMode = .always
     }
 
     // Inserts the gradient overlay just above the background image and below the
@@ -100,6 +115,8 @@ class WeatherViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         gradientLayer.frame = backgroundOverlay.bounds
+        // Keep the search field a pill as its laid-out height settles.
+        searchField.layer.cornerRadius = searchField.bounds.height / 2
     }
 
     private func setupLoadingIndicator() {
