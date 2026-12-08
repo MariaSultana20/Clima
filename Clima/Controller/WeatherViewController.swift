@@ -318,7 +318,8 @@ class WeatherViewController: UIViewController {
         // Close button in the top-right so the card can be dismissed before it times out.
         let closeButton = UIButton(type: .system)
         closeButton.translatesAutoresizingMaskIntoConstraints = false
-        closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
+        let smallConfig = UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold)
+        closeButton.setImage(UIImage(systemName: "xmark", withConfiguration: smallConfig), for: .normal)
         closeButton.tintColor = .white
         closeButton.addTarget(self, action: #selector(tipCardCloseTapped), for: .touchUpInside)
         card.addSubview(closeButton)
@@ -329,8 +330,8 @@ class WeatherViewController: UIViewController {
         NSLayoutConstraint.activate([
             closeButton.topAnchor.constraint(equalTo: card.topAnchor, constant: 8),
             closeButton.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
-            closeButton.widthAnchor.constraint(equalToConstant: 28),
-            closeButton.heightAnchor.constraint(equalToConstant: 28),
+            closeButton.widthAnchor.constraint(equalToConstant: 22),
+            closeButton.heightAnchor.constraint(equalToConstant: 22),
             label.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
             label.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
             label.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
