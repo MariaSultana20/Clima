@@ -278,6 +278,19 @@ class WeatherViewController: UIViewController {
         tipCard = nil
     }
 
+    // Animates the current tip card out when its close button is tapped.
+    @objc private func tipCardCloseTapped() {
+        guard let card = tipCard else { return }
+        tipCardDismissWork?.cancel()
+        tipCardDismissWork = nil
+        UIView.animate(withDuration: 0.3, animations: {
+            card.transform = CGAffineTransform(translationX: 0, y: 80)
+            card.alpha = 0
+        }) { _ in
+            if self.tipCard === card { self.dismissTipCard() }
+        }
+    }
+
     // Slides a rounded card up from the bottom with a short message, then auto-dismisses
     // after a few seconds. Replaces any card already showing.
     private func showTipCard(message: String) {
@@ -297,14 +310,27 @@ class WeatherViewController: UIViewController {
         label.numberOfLines = 0
         label.textAlignment = .center
         card.addSubview(label)
+
+        // Close button in the top-right so the card can be dismissed before it times out.
+        let closeButton = UIButton(type: .system)
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
+        closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
+        closeButton.tintColor = .white
+        closeButton.addTarget(self, action: #selector(tipCardCloseTapped), for: .touchUpInside)
+        card.addSubview(closeButton)
+
         view.addSubview(card)
         tipCard = card
 
         NSLayoutConstraint.activate([
+            closeButton.topAnchor.constraint(equalTo: card.topAnchor, constant: 8),
+            closeButton.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
+            closeButton.widthAnchor.constraint(equalToConstant: 28),
+            closeButton.heightAnchor.constraint(equalToConstant: 28),
             label.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
             label.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
             label.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
-            label.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
+            label.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -8),
             card.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
             card.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
             card.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20)
