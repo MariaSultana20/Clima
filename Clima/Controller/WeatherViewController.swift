@@ -51,6 +51,11 @@ class WeatherViewController: UIViewController {
     // Shown while a weather request is in flight.
     private let loadingIndicator = UIActivityIndicatorView(style: .large)
 
+    // Transient bottom card shown when a searched place has no match, plus the
+    // pending work item that auto-dismisses it.
+    private var tipCard: UIView?
+    private var tipCardDismissWork: DispatchWorkItem?
+
     // Pull down on the forecast strip to re-fetch the current city.
     private let refreshControl = UIRefreshControl()
 
@@ -248,6 +253,12 @@ class WeatherViewController: UIViewController {
     }
 
     private func presentError(_ error: Error) {
+        // A missing city is a routine "no match" rather than a failure, so surface it as a
+        // brief, non-blocking tip card instead of a modal alert.
+        if case WeatherError.cityNotFound = error {
+            showTipCard(message: "No such place found. Check the spelling and try again.")
+            return
+        }
         let message = (error as? WeatherError)?.errorDescription
             ?? "Something went wrong. Please try again."
         let alert = UIAlertController(title: "Couldn't load weather",
@@ -255,6 +266,69 @@ class WeatherViewController: UIViewController {
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
+    }
+
+    // MARK: - Tip card
+
+    // Dismisses an on-screen tip card so a new one doesn't stack on top of it.
+    private func dismissTipCard() {
+        tipCardDismissWork?.cancel()
+        tipCardDismissWork = nil
+        tipCard?.removeFromSuperview()
+        tipCard = nil
+    }
+
+    // Slides a rounded card up from the bottom with a short message, then auto-dismisses
+    // after a few seconds. Replaces any card already showing.
+    private func showTipCard(message: String) {
+        dismissTipCard()
+
+        let card = UIView()
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.backgroundColor = UIColor.black.withAlphaComponent(0.8)
+        card.layer.cornerRadius = 14
+        card.layer.masksToBounds = true
+
+        let label = UILabel()
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.text = message
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 15, weight: .medium)
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        card.addSubview(label)
+        view.addSubview(card)
+        tipCard = card
+
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+            label.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
+            label.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            label.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
+            card.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 20),
+            card.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -20),
+            card.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20)
+        ])
+
+        // Animate up from just below its resting position.
+        card.transform = CGAffineTransform(translationX: 0, y: 80)
+        card.alpha = 0
+        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseOut) {
+            card.transform = .identity
+            card.alpha = 1
+        }
+
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.tipCard === card else { return }
+            UIView.animate(withDuration: 0.3, animations: {
+                card.transform = CGAffineTransform(translationX: 0, y: 80)
+                card.alpha = 0
+            }) { _ in
+                if self.tipCard === card { self.dismissTipCard() }
+            }
+        }
+        tipCardDismissWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: work)
     }
 
     // MARK: - Unit toggle
