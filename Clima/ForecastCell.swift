@@ -30,7 +30,7 @@ class ForecastCell: UICollectionViewCell {
     private func setupViews() {
         // A translucent card keeps each day legible against the tinted gradient
         // background, which otherwise blended with the forecast's colours.
-        contentView.backgroundColor = UIColor.black.withAlphaComponent(0.25)
+        contentView.backgroundColor = UIColor.black.withAlphaComponent(0.4)
         contentView.layer.cornerRadius = 12
         contentView.layer.masksToBounds = true
 

@@ -106,6 +106,10 @@ class WeatherViewController: UIViewController {
     // content, so tinting it leaves the foreground labels readable.
     private func setupBackgroundOverlay() {
         backgroundOverlay.isUserInteractionEnabled = false
+        // The per-condition gradient colours carry 0.6–0.8 alpha, which dimmed the
+        // background image too much. Scaling the whole overlay down keeps the tint
+        // while letting the background read noticeably brighter.
+        backgroundOverlay.alpha = 0.5
         backgroundOverlay.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(backgroundOverlay, at: 1)
         NSLayoutConstraint.activate([
